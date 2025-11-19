@@ -125,7 +125,8 @@ function calculate() {
 
   const results = products.map(product => {
     const proportion = totalPurchase > 0 ? (product.price / totalPurchase) : 0;
-    const rewardsUsed = totalRewards * proportion;
+    const rawRewardsUsed = totalRewards * proportion;
+    const rewardsUsed = Math.ceil(rawRewardsUsed);
     return {
       ...product,
       proportion,
@@ -145,7 +146,7 @@ function calculate() {
         <span>${(result.proportion * 100).toFixed(2)}%</span>
       </div>
       <div class="result-rewards">
-        Rewards Used: ${result.rewardsUsed.toFixed(2)}
+        Rewards Used: ${result.rewardsUsed}
       </div>
     </div>
   `).join('');
