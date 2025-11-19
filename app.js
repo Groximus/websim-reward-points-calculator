@@ -107,24 +107,33 @@ function renderProducts() {
 function calculate() {
   const totalPurchaseInput = document.getElementById('totalPurchase');
   const totalRewardsInput = document.getElementById('totalRewards');
+  const additionalDiscountsInput = document.getElementById('additionalDiscounts');
 
   // Sanitize and update display for main inputs
   const sanitizedPurchase = sanitizeAmount(totalPurchaseInput.value);
   totalPurchaseInput.value = sanitizedPurchase;
   const sanitizedRewards = sanitizeAmount(totalRewardsInput.value);
   totalRewardsInput.value = sanitizedRewards;
+  const sanitizedDiscounts = sanitizeAmount(additionalDiscountsInput ? additionalDiscountsInput.value : '');
+  if (additionalDiscountsInput) {
+    additionalDiscountsInput.value = sanitizedDiscounts;
+  }
 
   const totalPurchase = amountToNumber(totalPurchaseInput.value);
   const totalRewards = amountToNumber(totalRewardsInput.value);
+  const additionalDiscounts = amountToNumber(additionalDiscountsInput ? additionalDiscountsInput.value : '0');
+
+  const effectiveTotalPurchase = Math.max(totalPurchase - additionalDiscounts, 0);
+
   const resultsContainer = document.getElementById('results');
 
-  if (products.length === 0 || totalPurchase === 0) {
+  if (products.length === 0 || effectiveTotalPurchase === 0) {
     resultsContainer.innerHTML = '<div class="empty-state">Add products and enter purchase details to see rewards distribution</div>';
     return;
   }
 
   const results = products.map(product => {
-    const proportion = totalPurchase > 0 ? (product.price / totalPurchase) : 0;
+    const proportion = effectiveTotalPurchase > 0 ? (product.price / effectiveTotalPurchase) : 0;
     const rawRewardsUsed = totalRewards * proportion;
     const rewardsUsed = Math.ceil(rawRewardsUsed);
     return {
@@ -162,6 +171,12 @@ document.getElementById('totalPurchase').addEventListener('input', (e) => {
 });
 
 document.getElementById('totalRewards').addEventListener('input', (e) => {
+  const sanitized = sanitizeAmount(e.target.value);
+  e.target.value = sanitized;
+  calculate();
+});
+
+document.getElementById('additionalDiscounts').addEventListener('input', (e) => {
   const sanitized = sanitizeAmount(e.target.value);
   e.target.value = sanitized;
   calculate();
