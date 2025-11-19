@@ -1,9 +1,28 @@
 let products = [];
 let productIdCounter = 0;
 
+function sanitizeAmount(raw) {
+  if (!raw) return '';
+  // Remove all commas
+  let s = raw.replace(/,/g, '');
+  // If there's a dot, keep only the part before it (ignore cents)
+  const dotIndex = s.indexOf('.');
+  if (dotIndex !== -1) {
+    s = s.slice(0, dotIndex);
+  }
+  // Keep only digits
+  s = s.replace(/\D/g, '');
+  return s;
+}
+
+function amountToNumber(raw) {
+  const sanitized = sanitizeAmount(raw);
+  return sanitized ? parseInt(sanitized, 10) : 0;
+}
+
 function addProduct() {
   const id = productIdCounter++;
-  products.push({ id, name: '', price: 0 });
+  products.push({ id, name: '', price: 0, rawPrice: '' });
   renderProducts();
   calculate();
 }
@@ -17,7 +36,13 @@ function removeProduct(id) {
 function updateProduct(id, field, value) {
   const product = products.find(p => p.id === id);
   if (product) {
-    product[field] = value;
+    if (field === 'price') {
+      const sanitized = sanitizeAmount(value);
+      product.rawPrice = sanitized;
+      product.price = sanitized ? parseInt(sanitized, 10) : 0;
+    } else {
+      product[field] = value;
+    }
     calculate();
   }
 }
@@ -45,11 +70,9 @@ function renderProducts() {
       <div class="product-input">
         <label>Price</label>
         <input 
-          type="number" 
-          min="0" 
-          step="1" 
+          type="text" 
           placeholder="0"
-          value="${product.price || ''}"
+          value="${product.rawPrice || ''}"
           data-id="${product.id}"
           data-field="price"
         >
@@ -63,18 +86,12 @@ function renderProducts() {
     input.addEventListener('input', (e) => {
       const id = parseInt(e.target.dataset.id);
       const field = e.target.dataset.field;
-      
+      const value = e.target.value;
+      updateProduct(id, field, value);
+
       if (field === 'price') {
-        // Remove commas and everything after period (cents)
-        let value = e.target.value.replace(/,/g, '');
-        const dotIndex = value.indexOf('.');
-        if (dotIndex !== -1) {
-          value = value.substring(0, dotIndex);
-        }
-        e.target.value = value;
-        updateProduct(id, field, parseInt(value) || 0);
-      } else {
-        updateProduct(id, field, e.target.value);
+        const sanitized = sanitizeAmount(value);
+        e.target.value = sanitized;
       }
     });
   });
@@ -88,8 +105,17 @@ function renderProducts() {
 }
 
 function calculate() {
-  const totalPurchase = parseFloat(document.getElementById('totalPurchase').value) || 0;
-  const totalRewards = parseFloat(document.getElementById('totalRewards').value) || 0;
+  const totalPurchaseInput = document.getElementById('totalPurchase');
+  const totalRewardsInput = document.getElementById('totalRewards');
+
+  // Sanitize and update display for main inputs
+  const sanitizedPurchase = sanitizeAmount(totalPurchaseInput.value);
+  totalPurchaseInput.value = sanitizedPurchase;
+  const sanitizedRewards = sanitizeAmount(totalRewardsInput.value);
+  totalRewardsInput.value = sanitizedRewards;
+
+  const totalPurchase = amountToNumber(totalPurchaseInput.value);
+  const totalRewards = amountToNumber(totalRewardsInput.value);
   const resultsContainer = document.getElementById('results');
 
   if (products.length === 0 || totalPurchase === 0) {
@@ -98,7 +124,7 @@ function calculate() {
   }
 
   const results = products.map(product => {
-    const proportion = product.price / totalPurchase;
+    const proportion = totalPurchase > 0 ? (product.price / totalPurchase) : 0;
     const rewardsUsed = totalRewards * proportion;
     return {
       ...product,
@@ -112,34 +138,33 @@ function calculate() {
       <div class="result-name">${result.name || 'Unnamed Product'}</div>
       <div class="result-detail">
         <span>Product Price:</span>
-        <span>$${result.price.toFixed(2)}</span>
+        <span>${result.price.toFixed(2)}</span>
       </div>
       <div class="result-detail">
         <span>Proportion:</span>
         <span>${(result.proportion * 100).toFixed(2)}%</span>
       </div>
       <div class="result-rewards">
-        Rewards Used: $${result.rewardsUsed.toFixed(2)}
+        Rewards Used: ${result.rewardsUsed.toFixed(2)}
       </div>
     </div>
   `).join('');
 }
 
-// Filter number inputs
-function filterNumberInput(e) {
-  let value = e.target.value.replace(/,/g, '');
-  const dotIndex = value.indexOf('.');
-  if (dotIndex !== -1) {
-    value = value.substring(0, dotIndex);
-  }
-  e.target.value = value;
-  calculate();
-}
-
 // Initialize
 document.getElementById('addProduct').addEventListener('click', addProduct);
-document.getElementById('totalPurchase').addEventListener('input', filterNumberInput);
-document.getElementById('totalRewards').addEventListener('input', filterNumberInput);
+
+document.getElementById('totalPurchase').addEventListener('input', (e) => {
+  const sanitized = sanitizeAmount(e.target.value);
+  e.target.value = sanitized;
+  calculate();
+});
+
+document.getElementById('totalRewards').addEventListener('input', (e) => {
+  const sanitized = sanitizeAmount(e.target.value);
+  e.target.value = sanitized;
+  calculate();
+});
 
 // Add initial products
 addProduct();
