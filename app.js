@@ -1,6 +1,11 @@
 let products = [];
 let productIdCounter = 0;
 
+function sanitizeNumberInput(value) {
+  // Remove all commas and ensure period is used as decimal separator
+  return value.replace(/,/g, '');
+}
+
 function addProduct() {
   const id = productIdCounter++;
   products.push({ id, name: '', price: 0 });
@@ -63,7 +68,14 @@ function renderProducts() {
     input.addEventListener('input', (e) => {
       const id = parseInt(e.target.dataset.id);
       const field = e.target.dataset.field;
-      const value = field === 'price' ? parseFloat(e.target.value) || 0 : e.target.value;
+      let value;
+      if (field === 'price') {
+        const sanitized = sanitizeNumberInput(e.target.value);
+        value = parseFloat(sanitized) || 0;
+        e.target.value = sanitized; // Update display to remove commas
+      } else {
+        value = e.target.value;
+      }
       updateProduct(id, field, value);
     });
   });
@@ -77,8 +89,8 @@ function renderProducts() {
 }
 
 function calculate() {
-  const totalPurchase = parseFloat(document.getElementById('totalPurchase').value) || 0;
-  const totalRewards = parseFloat(document.getElementById('totalRewards').value) || 0;
+  const totalPurchase = parseFloat(sanitizeNumberInput(document.getElementById('totalPurchase').value)) || 0;
+  const totalRewards = parseFloat(sanitizeNumberInput(document.getElementById('totalRewards').value)) || 0;
   const resultsContainer = document.getElementById('results');
 
   if (products.length === 0 || totalPurchase === 0) {
@@ -116,8 +128,19 @@ function calculate() {
 
 // Initialize
 document.getElementById('addProduct').addEventListener('click', addProduct);
-document.getElementById('totalPurchase').addEventListener('input', calculate);
-document.getElementById('totalRewards').addEventListener('input', calculate);
+
+const totalPurchaseInput = document.getElementById('totalPurchase');
+const totalRewardsInput = document.getElementById('totalRewards');
+
+totalPurchaseInput.addEventListener('input', (e) => {
+  e.target.value = sanitizeNumberInput(e.target.value);
+  calculate();
+});
+
+totalRewardsInput.addEventListener('input', (e) => {
+  e.target.value = sanitizeNumberInput(e.target.value);
+  calculate();
+});
 
 // Add initial products
 addProduct();
