@@ -1,11 +1,6 @@
 let products = [];
 let productIdCounter = 0;
 
-function sanitizeNumberInput(value) {
-  // Remove all commas and ensure period is used as decimal separator
-  return value.replace(/,/g, '');
-}
-
 function addProduct() {
   const id = productIdCounter++;
   products.push({ id, name: '', price: 0 });
@@ -31,35 +26,35 @@ function renderProducts() {
   const container = document.getElementById('productsList');
 
   if (products.length === 0) {
-    container.innerHTML = '<div class=\"empty-state\">No products added yet</div>';
+    container.innerHTML = '<div class="empty-state">No products added yet</div>';
     return;
   }
 
   container.innerHTML = products.map(product => `
-    <div class=\"product-item\">
-      <div class=\"product-input\">
+    <div class="product-item">
+      <div class="product-input">
         <label>Product Name</label>
         <input 
-          type=\"text\" 
-          placeholder=\"Product name\" 
-          value=\"${product.name}\"
-          data-id=\"${product.id}\"
-          data-field=\"name\"
+          type="text" 
+          placeholder="Product name" 
+          value="${product.name}"
+          data-id="${product.id}"
+          data-field="name"
         >
       </div>
-      <div class=\"product-input\">
+      <div class="product-input">
         <label>Price</label>
         <input 
-          type=\"number\" 
-          min=\"0\" 
-          step=\"0.01\" 
-          placeholder=\"0.00\"
-          value=\"${product.price || ''}\"
-          data-id=\"${product.id}\"
-          data-field=\"price\"
+          type="number" 
+          min="0" 
+          step="1" 
+          placeholder="0"
+          value="${product.price || ''}"
+          data-id="${product.id}"
+          data-field="price"
         >
       </div>
-      <button class=\"btn-remove\" data-id=\"${product.id}\">×</button>
+      <button class="btn-remove" data-id="${product.id}">×</button>
     </div>
   `).join('');
 
@@ -68,15 +63,19 @@ function renderProducts() {
     input.addEventListener('input', (e) => {
       const id = parseInt(e.target.dataset.id);
       const field = e.target.dataset.field;
-      let value;
+      
       if (field === 'price') {
-        const sanitized = sanitizeNumberInput(e.target.value);
-        value = parseFloat(sanitized) || 0;
-        e.target.value = sanitized; // Update display to remove commas
+        // Remove commas and everything after period (cents)
+        let value = e.target.value.replace(/,/g, '');
+        const dotIndex = value.indexOf('.');
+        if (dotIndex !== -1) {
+          value = value.substring(0, dotIndex);
+        }
+        e.target.value = value;
+        updateProduct(id, field, parseInt(value) || 0);
       } else {
-        value = e.target.value;
+        updateProduct(id, field, e.target.value);
       }
-      updateProduct(id, field, value);
     });
   });
 
@@ -89,12 +88,12 @@ function renderProducts() {
 }
 
 function calculate() {
-  const totalPurchase = parseFloat(sanitizeNumberInput(document.getElementById('totalPurchase').value)) || 0;
-  const totalRewards = parseFloat(sanitizeNumberInput(document.getElementById('totalRewards').value)) || 0;
+  const totalPurchase = parseFloat(document.getElementById('totalPurchase').value) || 0;
+  const totalRewards = parseFloat(document.getElementById('totalRewards').value) || 0;
   const resultsContainer = document.getElementById('results');
 
   if (products.length === 0 || totalPurchase === 0) {
-    resultsContainer.innerHTML = '<div class=\"empty-state\">Add products and enter purchase details to see rewards distribution</div>';
+    resultsContainer.innerHTML = '<div class="empty-state">Add products and enter purchase details to see rewards distribution</div>';
     return;
   }
 
@@ -109,38 +108,38 @@ function calculate() {
   });
 
   resultsContainer.innerHTML = results.map(result => `
-    <div class=\"result-item\">
-      <div class=\"result-name\">${result.name || 'Unnamed Product'}</div>
-      <div class=\"result-detail\">
+    <div class="result-item">
+      <div class="result-name">${result.name || 'Unnamed Product'}</div>
+      <div class="result-detail">
         <span>Product Price:</span>
         <span>$${result.price.toFixed(2)}</span>
       </div>
-      <div class=\"result-detail\">
+      <div class="result-detail">
         <span>Proportion:</span>
         <span>${(result.proportion * 100).toFixed(2)}%</span>
       </div>
-      <div class=\"result-rewards\">
+      <div class="result-rewards">
         Rewards Used: $${result.rewardsUsed.toFixed(2)}
       </div>
     </div>
   `).join('');
 }
 
+// Filter number inputs
+function filterNumberInput(e) {
+  let value = e.target.value.replace(/,/g, '');
+  const dotIndex = value.indexOf('.');
+  if (dotIndex !== -1) {
+    value = value.substring(0, dotIndex);
+  }
+  e.target.value = value;
+  calculate();
+}
+
 // Initialize
 document.getElementById('addProduct').addEventListener('click', addProduct);
-
-const totalPurchaseInput = document.getElementById('totalPurchase');
-const totalRewardsInput = document.getElementById('totalRewards');
-
-totalPurchaseInput.addEventListener('input', (e) => {
-  e.target.value = sanitizeNumberInput(e.target.value);
-  calculate();
-});
-
-totalRewardsInput.addEventListener('input', (e) => {
-  e.target.value = sanitizeNumberInput(e.target.value);
-  calculate();
-});
+document.getElementById('totalPurchase').addEventListener('input', filterNumberInput);
+document.getElementById('totalRewards').addEventListener('input', filterNumberInput);
 
 // Add initial products
 addProduct();
